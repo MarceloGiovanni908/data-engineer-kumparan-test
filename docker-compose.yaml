@@ -1,0 +1,197 @@
+# Local stack for the kumparan articles pipeline.
+#
+#   postgres               PostgreSQL 18, one instance, separate databases:
+#                            source_db     OLTP source (table `articles`)
+#                            warehouse_db  data warehouse (dwh.dim_articles)
+#                            airflow_db    Airflow metadata
+#                            *_test_db     isolated databases for integration tests
+#   airflow-init           one-shot: migrates airflow_db and creates the web admin user
+#   airflow-apiserver      Airflow UI + REST/execution API  -> http://localhost:8080
+#   airflow-scheduler      schedules DAGs; with LocalExecutor the tasks also run here
+#   airflow-dag-processor  parses the files in ./dags
+#   airflow-cli            on demand only (profile "debug"): CLI commands and pytest
+#
+# Adapted from the official Airflow 3.3.2 docker-compose.yaml:
+# CeleryExecutor/Redis/worker/flower removed, LocalExecutor used instead, and the
+# triggerer left out because no deferrable operators are used.
+#
+# Every secret comes from .env (copy .env.example). `${VAR:?msg}` makes compose
+# stop with a clear message when a required value is missing.
+
+name: articles-pipeline
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    args:
+      AIRFLOW_VERSION: ${AIRFLOW_VERSION:-3.3.2}
+  image: articles-pipeline-airflow:${AIRFLOW_VERSION:-3.3.2}
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD in .env}@postgres:5432/airflow_db
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: utc
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?set AIRFLOW_JWT_SECRET in .env}
+    AIRFLOW__API_AUTH__JWT_ISSUER: airflow
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Pipeline code lives in ./src so it can be tested without the scheduler.
+    PYTHONPATH: /opt/airflow/src
+    # Intermediate CSV files written by extract and read by load.
+    ARTICLES_DATA_DIR: /opt/airflow/data
+    # Airflow connections, one per database role (JSON form avoids URL-encoding issues).
+    AIRFLOW_CONN_SOURCE_DB: '{"conn_type": "postgres", "host": "postgres", "port": 5432, "login": "etl_reader", "password": "${SOURCE_ETL_PASSWORD:?set SOURCE_ETL_PASSWORD in .env}", "schema": "source_db"}'
+    AIRFLOW_CONN_WAREHOUSE_DB: '{"conn_type": "postgres", "host": "postgres", "port": 5432, "login": "etl_writer", "password": "${WAREHOUSE_ETL_PASSWORD:?set WAREHOUSE_ETL_PASSWORD in .env}", "schema": "warehouse_db"}'
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./src:/opt/airflow/src
+    - ./sql:/opt/airflow/sql:ro
+    - ./tests:/opt/airflow/tests
+    - ./data:/opt/airflow/data
+    - ./logs:/opt/airflow/logs
+    - ./scripts:/opt/airflow/scripts
+    - ./evidence:/opt/airflow/evidence
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on: &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:18}
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      TZ: UTC
+      # Read by docker/postgres/initdb/01-init-databases.sh on the first start only.
+      AIRFLOW_DB_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set AIRFLOW_DB_PASSWORD in .env}
+      SOURCE_APP_PASSWORD: ${SOURCE_APP_PASSWORD:?set SOURCE_APP_PASSWORD in .env}
+      SOURCE_ETL_PASSWORD: ${SOURCE_ETL_PASSWORD:?set SOURCE_ETL_PASSWORD in .env}
+      WAREHOUSE_ETL_PASSWORD: ${WAREHOUSE_ETL_PASSWORD:?set WAREHOUSE_ETL_PASSWORD in .env}
+    # Sized for a 16 GB laptop running Postgres + Airflow side by side.
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - log_timezone=UTC
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_wal_size=4GB
+    # Docker's default /dev/shm (64 MB) is too small for parallel queries.
+    shm_size: 1gb
+    ports:
+      # Bound to localhost only; 5433 avoids clashing with a Postgres installed on the host.
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      # Postgres 18+ images keep data under /var/lib/postgresql/18/docker, so the
+      # volume is mounted at /var/lib/postgresql (not /var/lib/postgresql/data).
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./sql:/sql:ro
+    healthcheck:
+      # TCP check (-h 127.0.0.1): during first-start initialisation Postgres only
+      # listens on a unix socket, so this stays unhealthy until the init script is done.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        mkdir -p /opt/airflow/logs /opt/airflow/data /opt/airflow/evidence
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/airflow/data /opt/airflow/evidence
+        # The image entrypoint runs `airflow db migrate` and creates the admin user
+        # because _AIRFLOW_DB_MIGRATE / _AIRFLOW_WWW_USER_CREATE are set below.
+        /entrypoint airflow version
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USERNAME:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set AIRFLOW_ADMIN_PASSWORD in .env}
+    user: "0:0"
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-cli:
+    <<: *airflow-common
+    profiles:
+      - debug
+    environment:
+      <<: *airflow-common-env
+      CONNECTION_CHECK_MAX_COUNT: "0"
+      # The application role, for the seed check, the change simulator and the
+      # integration tests. Deliberately NOT given to the scheduler: the DAGs only
+      # ever read the source as etl_reader.
+      AIRFLOW_CONN_SOURCE_APP_DB: '{"conn_type": "postgres", "host": "postgres", "port": 5432, "login": "app_writer", "password": "${SOURCE_APP_PASSWORD:?set SOURCE_APP_PASSWORD in .env}", "schema": "source_db"}'
+    # The image entrypoint prefixes unknown commands with `airflow`, so run tools
+    # as `python ...`, `python -m pytest ...` or `bash -c "..."`, not a bare `pytest`.
+    command:
+      - bash
+      - -c
+      - airflow
+
+volumes:
+  postgres-data:

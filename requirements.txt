@@ -1,0 +1,2 @@
+# Extra Python packages installed on top of the official Airflow image.
+pytest==9.2.0

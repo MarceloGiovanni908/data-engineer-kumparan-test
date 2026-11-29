@@ -1,0 +1,21 @@
+# Secrets
+.env
+
+# Runtime output (folders are kept through .gitkeep)
+logs/*
+!logs/.gitkeep
+data/*
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
