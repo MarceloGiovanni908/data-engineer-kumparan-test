@@ -1,0 +1,103 @@
+Evidence report generated at 2026-11-29 14:58:37Z
+
+=== versions ==============================================================
+  Apache Airflow : 3.3.2
+  PostgreSQL     : 18.7 (Debian 18.7-1.pgdg13+5)
+  Python         : 3.13.15
+  Container OS   : Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36
+
+=== source_db.public.articles =============================================
+  total   | active | soft_deleted | drafts | min published_at     | max published_at     | max updated_at       | max id 
+  --------+--------+--------------+--------+----------------------+----------------------+----------------------+--------
+  1000002 | 979816 | 20186        | 29692  | 2016-01-01 02:59:46Z | 2026-11-29 08:40:55Z | 2026-11-29 08:40:55Z | 1000003
+
+  published_at per year:
+  year | articles
+  -----+---------
+  2016 | 88863   
+  2017 | 88880   
+  2018 | 88867   
+  2019 | 88818   
+  2020 | 89070   
+  2021 | 88994   
+  2022 | 88905   
+  2023 | 88816   
+  2024 | 89110   
+  2025 | 88821   
+  2026 | 81166   
+
+=== warehouse_db.dwh.dim_articles =========================================
+  rows    | present (not hard-deleted) | active | soft_deleted | hard_deleted | duplicate ids | max updated_at      
+  --------+----------------------------+--------+--------------+--------------+---------------+---------------------
+  1000003 | 1000003                    | 979817 | 20186        | 0            | 0             | 2026-11-29 08:40:55Z
+
+=== comparison (now) ======================================================
+  measure                       | source  | warehouse | difference
+  ------------------------------+---------+-----------+-----------
+  rows that exist in the source | 1000002 | 1000003   | 1         
+  active rows (not deleted)     | 979816  | 979817    | 1         
+  soft-deleted rows             | 20186   | 20186     | 0         
+  Note: changes made after the last hourly run show up here until the next run.
+
+=== etl.watermark =========================================================
+  pipeline | wm_updated           | wm_deleted           | updated_at           | updated_by_run_id                                    
+  ---------+----------------------+----------------------+----------------------+------------------------------------------------------
+  articles | 2026-11-29 08:40:55Z | 2026-11-29 08:40:55Z | 2026-11-29 14:00:04Z | articles_hourly__scheduled__2026-11-29T14:00:00+00:00
+
+=== etl.run_log (last 15) =================================================
+  log | finished             | job      | mode      | status                | run_id                                                | extr    | ins   | upd  | unch | soft_del | restored | hard_del | reloaded | src_total | wh_total | src_active | wh_active
+  ----+----------------------+----------+-----------+-----------------------+-------------------------------------------------------+---------+-------+------+------+----------+----------+----------+----------+-----------+----------+------------+----------
+  14  | 2026-11-29 08:06:39Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00014               | 50000   | 50000 | 0    | 0    | 1030     | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  15  | 2026-11-29 08:09:29Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00015               | 50000   | 50000 | 0    | 0    | 1059     | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  16  | 2026-11-29 08:12:04Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00016               | 50000   | 50000 | 0    | 0    | 1006     | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  17  | 2026-11-29 08:14:36Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00017               | 50000   | 50000 | 0    | 0    | 1014     | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  18  | 2026-11-29 08:17:00Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00018               | 50000   | 50000 | 0    | 0    | 1007     | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  19  | 2026-11-29 08:19:47Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00019               | 50000   | 50000 | 0    | 0    | 1005     | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  20  | 2026-11-29 08:22:15Z | backfill | backfill  | success               | articles_backfill__initial__chunk_00020               | 50000   | 50000 | 0    | 0    | 992      | 0        | NULL     | NULL     | NULL      | NULL     | NULL       | NULL     
+  21  | 2026-11-29 08:24:36Z | backfill | backfill  | success               | articles_backfill__initial                            | 1000000 | NULL  | NULL | NULL | NULL     | NULL     | NULL     | NULL     | 1000000   | 1000000  | 979815     | 979815   
+  22  | 2026-11-29 08:38:29Z | hourly   | scheduled | success               | articles_hourly__scheduled__2026-11-29T08:00:00+00:00 | 0       | 0     | 0    | 0    | 0        | 0        | NULL     | NULL     | 1000000   | 1000000  | 979815     | 979815   
+  23  | 2026-11-29 09:00:04Z | hourly   | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T09:00:00+00:00 | 5       | 3     | 2    | 0    | 1        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  24  | 2026-11-29 10:00:05Z | hourly   | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T10:00:00+00:00 | 5       | 0     | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  25  | 2026-11-29 11:00:03Z | hourly   | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T11:00:00+00:00 | 5       | 0     | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  26  | 2026-11-29 12:00:05Z | hourly   | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T12:00:00+00:00 | 5       | 0     | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  27  | 2026-11-29 13:00:04Z | hourly   | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T13:00:00+00:00 | 5       | 0     | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  28  | 2026-11-29 14:00:05Z | hourly   | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T14:00:00+00:00 | 5       | 0     | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+
+  messages:
+   [21] backfill complete
+   [23] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [24] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [25] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [26] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [27] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [28] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+
+=== article 33264 =========================================================
+  source:
+  id    | title                                                  | updated_at           | deleted_at
+  ------+--------------------------------------------------------+----------------------+-----------
+  33264 | Seeded article #33264 (edited 2026-11-29 08:40:55 UTC) | 2026-11-29 08:40:55Z | NULL      
+  warehouse:
+  id    | title                                                  | updated_at           | deleted_at | is_deleted | hard_deleted_detected_at | _last_loaded_at      | _etl_run_id                                          
+  ------+--------------------------------------------------------+----------------------+------------+------------+--------------------------+----------------------+------------------------------------------------------
+  33264 | Seeded article #33264 (edited 2026-11-29 08:40:55 UTC) | 2026-11-29 08:40:55Z | NULL       | FALSE      | NULL                     | 2026-11-29 09:00:03Z | articles_hourly__scheduled__2026-11-29T09:00:00+00:00
+
+=== article 660440 ========================================================
+  source:
+  id     | title                  | updated_at           | deleted_at          
+  -------+------------------------+----------------------+---------------------
+  660440 | Seeded article #660440 | 2023-03-17 13:25:56Z | 2026-11-29 08:40:55Z
+  warehouse:
+  id     | title                  | updated_at           | deleted_at           | is_deleted | hard_deleted_detected_at | _last_loaded_at      | _etl_run_id                                          
+  -------+------------------------+----------------------+----------------------+------------+--------------------------+----------------------+------------------------------------------------------
+  660440 | Seeded article #660440 | 2023-03-17 13:25:56Z | 2026-11-29 08:40:55Z | TRUE       | NULL                     | 2026-11-29 09:00:03Z | articles_hourly__scheduled__2026-11-29T09:00:00+00:00
+
+=== article 590262 ========================================================
+  source:
+  id                                      | title | updated_at | deleted_at
+  ----------------------------------------+-------+------------+-----------
+  (no row: hard-deleted or never existed) |       |            |           
+  warehouse:
+  id     | title                  | updated_at           | deleted_at | is_deleted | hard_deleted_detected_at | _last_loaded_at      | _etl_run_id                            
+  -------+------------------------+----------------------+------------+------------+--------------------------+----------------------+----------------------------------------
+  590262 | Seeded article #590262 | 2022-06-21 13:34:51Z | NULL       | FALSE      | NULL                     | 2026-11-29 08:01:03Z | articles_backfill__initial__chunk_00012

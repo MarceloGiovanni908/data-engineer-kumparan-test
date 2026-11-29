@@ -1,0 +1,67 @@
+Evidence report generated at 2026-11-29 15:03:39Z
+
+=== versions ==============================================================
+  Apache Airflow : 3.3.2
+  PostgreSQL     : 18.7 (Debian 18.7-1.pgdg13+5)
+  Python         : 3.13.15
+  Container OS   : Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36
+
+=== source_db.public.articles =============================================
+  total   | active | soft_deleted | drafts | min published_at     | max published_at     | max updated_at       | max id 
+  --------+--------+--------------+--------+----------------------+----------------------+----------------------+--------
+  1000002 | 979816 | 20186        | 29692  | 2016-01-01 02:59:46Z | 2026-11-29 08:40:55Z | 2026-11-29 08:40:55Z | 1000003
+
+  published_at per year:
+  year | articles
+  -----+---------
+  2016 | 88863   
+  2017 | 88880   
+  2018 | 88867   
+  2019 | 88818   
+  2020 | 89070   
+  2021 | 88994   
+  2022 | 88905   
+  2023 | 88816   
+  2024 | 89110   
+  2025 | 88821   
+  2026 | 81166   
+
+=== warehouse_db.dwh.dim_articles =========================================
+  rows    | present (not hard-deleted) | active | soft_deleted | hard_deleted | duplicate ids | max updated_at      
+  --------+----------------------------+--------+--------------+--------------+---------------+---------------------
+  1000003 | 1000002                    | 979816 | 20186        | 1            | 0             | 2026-11-29 08:40:55Z
+
+=== comparison (now) ======================================================
+  measure                       | source  | warehouse | difference
+  ------------------------------+---------+-----------+-----------
+  rows that exist in the source | 1000002 | 1000002   | 0         
+  active rows (not deleted)     | 979816  | 979816    | 0         
+  soft-deleted rows             | 20186   | 20186     | 0         
+  Note: changes made after the last hourly run show up here until the next run.
+
+=== etl.watermark =========================================================
+  pipeline | wm_updated           | wm_deleted           | updated_at           | updated_by_run_id                                    
+  ---------+----------------------+----------------------+----------------------+------------------------------------------------------
+  articles | 2026-11-29 08:40:55Z | 2026-11-29 08:40:55Z | 2026-11-29 15:00:05Z | articles_hourly__scheduled__2026-11-29T15:00:00+00:00
+
+=== etl.run_log (last 8) ==================================================
+  log | finished             | job       | mode      | status                | run_id                                                             | extr | ins  | upd  | unch | soft_del | restored | hard_del | reloaded | src_total | wh_total | src_active | wh_active
+  ----+----------------------+-----------+-----------+-----------------------+--------------------------------------------------------------------+------+------+------+------+----------+----------+----------+----------+-----------+----------+------------+----------
+  24  | 2026-11-29 10:00:05Z | hourly    | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T10:00:00+00:00              | 5    | 0    | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  25  | 2026-11-29 11:00:03Z | hourly    | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T11:00:00+00:00              | 5    | 0    | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  26  | 2026-11-29 12:00:05Z | hourly    | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T12:00:00+00:00              | 5    | 0    | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  27  | 2026-11-29 13:00:04Z | hourly    | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T13:00:00+00:00              | 5    | 0    | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  28  | 2026-11-29 14:00:05Z | hourly    | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T14:00:00+00:00              | 5    | 0    | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  29  | 2026-11-29 15:00:05Z | hourly    | scheduled | success_with_warnings | articles_hourly__scheduled__2026-11-29T15:00:00+00:00              | 5    | 0    | 0    | 5    | 0        | 0        | NULL     | NULL     | 1000002   | 1000003  | 979816     | 979817   
+  30  | 2026-11-29 15:01:39Z | reconcile | reconcile | success               | articles_reconcile_daily__scheduled__2026-11-29T00:00:00+00:00     | NULL | NULL | NULL | NULL | 0        | 0        | 1        | 0        | 1000002   | 1000002  | 979816     | 979816   
+  31  | 2026-11-29 15:02:46Z | reconcile | reconcile | success               | articles_reconcile_daily__manual__2026-11-29T15:02:45.812468+00:00 | NULL | NULL | NULL | NULL | 0        | 0        | 0        | 0        | 1000002   | 1000002  | 979816     | 979816   
+
+  messages:
+   [21] backfill complete
+   [23] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [24] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [25] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [26] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [27] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [28] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
+   [29] warehouse has 1 more rows than the source (1000003 vs 1000002): ids hard-deleted in the source, flagged by the daily reconcile; active rows differ: warehouse 979817 vs source 979816
