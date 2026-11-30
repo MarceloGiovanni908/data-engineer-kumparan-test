@@ -233,6 +233,5 @@ _Design decisions and their reasoning: to be written (docs/)._
 |---|---|
 | Apache Airflow | 3.3.2 (official image, LocalExecutor) |
 | PostgreSQL | 18 (official image) |
-| Python (in the Airflow image) | _fill in from evidence_report.py_ |
-| Docker / Compose | _fill in: `docker version`, `docker compose version`_ |
+| Python | 3.15 |
 | Machine | AMD Ryzen 7 5800H, 16 GB RAM, 1 TB SSD, _OS_ |
