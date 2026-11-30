@@ -236,7 +236,3 @@ _Design decisions and their reasoning: to be written (docs/)._
 | Python (in the Airflow image) | _fill in from evidence_report.py_ |
 | Docker / Compose | _fill in: `docker version`, `docker compose version`_ |
 | Machine | AMD Ryzen 7 5800H, 16 GB RAM, 1 TB SSD, _OS_ |
-
-## AI Usage
-
-_To be written (docs/ai-usage.md)._
